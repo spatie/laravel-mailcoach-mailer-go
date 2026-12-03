@@ -3,7 +3,9 @@ package mailcoachmailer
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -78,10 +80,15 @@ func (t *Transport) Send(ctx context.Context, email *mail.Email) error {
 	if options.Fake {
 		body["fake"] = "1"
 	}
-	response, err := httpclient.Token(t.token).AcceptJSON().Timeout(t.timeout).
+	response, err := httpclient.Token(t.token).AcceptJSON().Timeout(t.timeout).Retry(1).
+		CheckRedirect(func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }).
 		JSON(body).Post(ctx, t.endpoint)
 	if err != nil {
-		return fmt.Errorf("mailcoach: couldn't send the email: %w", err)
+		var rejected *httpclient.StatusError
+		if !errors.As(err, &rejected) {
+			return fmt.Errorf("mailcoach: couldn't send the email: %w", err)
+		}
+		response = rejected.Response
 	}
 	if response.Status != 200 && response.Status != 204 {
 		return &mail.RejectedError{

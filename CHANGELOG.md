@@ -2,6 +2,11 @@
 
 All notable changes will be documented here.
 
+## v0.1.1
+
+- Reject redirects instead of forwarding private mail content to another endpoint.
+- Disable inherited HTTP retries while preserving Laravel's queued-mail rejection classification.
+
 ## v0.1.0
 
 - Port the PHP Mailcoach mailer to Laravel Go v0.1.0.

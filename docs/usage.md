@@ -21,6 +21,8 @@ err := mail.To(mail.Addr("john@example.com")).Send(ctx, mail.Message{
 
 In a handler, pass `r`, the `*web.Request`, as the context. In a job, listener or command, pass its `ctx`. Use `mail.Use("mailcoach")` to select the named Laravel mailer explicitly. Display names are preserved. Cc and Bcc remain in their own fields and are not copied into To.
 
+For application templates, set `View: "mails.order-shipped"`, `Data: order` and optionally `TextView: "mails.order-shipped"` on the message. Laravel renders the registered `.html` and `.txt` views before this transport receives the email. Without `Text` or `TextView`, Laravel generates the text alternative. Mail views run without an HTTP request, so use `route`, `url` and `config` rather than request-only helpers such as `session` or `csrfField`.
+
 ## Use a Mailcoach template
 
 Create a transactional mail in Mailcoach, then name it in the mailable's options:
@@ -82,7 +84,9 @@ Laravel owns queue placement, encrypted serialization, retries and worker execut
 
 Only HTTP 200 and 204 mean Mailcoach accepted the request. Other statuses return `*mail.RejectedError`, inspectable with `errors.As`. Its `Status` retains 403 for authorization failures and 422 for invalid mail, while `Permanent()` follows Laravel's queue policy. Other 4xx responses are permanent except 408, 409 and 429. Server and connection errors remain retryable. Error bodies may contain personal data.
 
-The transport does not retry or promise idempotency. A timeout may occur after acceptance, so retrying can send twice. Acceptance does not prove inbox delivery.
+The transport makes one HTTP attempt per send, even when the application enables global HTTP retries. It does not follow redirects, so a redirect cannot forward mail content or credentials to another endpoint. Redirects return a rejection with the original status.
+
+The transport does not promise idempotency. A timeout may occur after acceptance, so retrying can send twice. Acceptance does not prove inbox delivery.
 
 ## Send a test email
 

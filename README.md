@@ -29,7 +29,7 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`.
 
 ```sh
-go get github.com/spatie/laravel-mailcoach-mailer-go@v0.1.0
+go get github.com/spatie/laravel-mailcoach-mailer-go@v0.1.1
 ```
 
 Install the package explicitly in `bootstrap/app.go`:
@@ -71,6 +71,8 @@ func (OrderShipped) Build() mail.Message {
 ```
 
 Use a native `mail.Message` with HTML, text, views and attachments for regular mail. For saved templates, attach `Options` to your mailable or notification. `Mailer` selects Mailcoach's sending mailer and `Fake` asks Mailcoach to record a fake send. A fake send still makes an HTTP request.
+
+Each send makes one HTTP attempt and never follows redirects. Application-wide HTTP retries do not resend mail inside a single delivery attempt. Laravel's queued-mail retry policy still applies.
 
 Callbacks passed to `New(func(cfg *mailcoachmailer.Config) { ... })` override environment defaults. Configure `Name`, `Domain`, `Token`, `APIBaseURL` and `Timeout`, or supply a replacement `mail.Transport` in `cfg.Transport`.
 

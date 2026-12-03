@@ -12,12 +12,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	mailer "github.com/spatie/laravel-mailcoach-mailer-go"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/httpclient"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
@@ -65,13 +68,18 @@ func payload(t testing.TB, req *httpclienttest.Request) map[string]any {
 }
 
 func TestRenderedMailPreservesRecipientsBodiesAndAttachments(t *testing.T) {
-	client := newApp(t, mailer.New())
+	client := newApp(t, mailer.New(), laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Views = fstest.MapFS{
+			"mails/order.html": {Data: []byte("<p>{{.}}</p>")},
+			"mails/order.txt":  {Data: []byte("{{.}}")},
+		}
+	}))
 	fake := httpclienttest.New(client).PreventStrayRequests().Respond("demo.mailcoach.app/*", httpclienttest.Status(204))
 	message := mail.Message{
 		To: []mail.Address{mail.Addr("first@example.com", "First"), mail.Addr("second@example.com")},
 		CC: []mail.Address{mail.Addr("copy@example.com")}, BCC: []mail.Address{mail.Addr("hidden@example.com")},
 		ReplyTo: []mail.Address{mail.Addr("reply@example.com", "Editor")},
-		Subject: "Order #42", HTML: "<p>Your order shipped</p>", Text: "Your order shipped",
+		Subject: "Order #42", View: "mails.order", TextView: "mails.order", Data: "Your order shipped",
 		Attachments: []mail.Attachment{mail.AttachData([]byte("Invoice #42"), "invoice.txt").WithMime("text/plain")},
 		Inline:      map[string]mail.Attachment{"logo": mail.AttachData([]byte{0, 1, 255}, "brand.png").WithMime("image/png")},
 	}
@@ -190,9 +198,12 @@ func TestInvalidSettingsStopStartup(t *testing.T) {
 func TestAcceptanceAndRejectionClassification(t *testing.T) {
 	for _, status := range []int{200, 204, 201, 202, 301, 403, 408, 409, 422, 429, 500} {
 		t.Run(fmt.Sprint(status), func(t *testing.T) {
-			client := newApp(t, mailer.New())
-			httpclienttest.New(client).PreventStrayRequests().Respond("*", httpclienttest.Text("provider detail").WithStatus(status))
+			client := newApp(t, mailer.New(), laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+				options.HTTP = func(c *httpclient.Client) *httpclient.Client { return c.Retry(3) }
+			}))
+			fake := httpclienttest.New(client).PreventStrayRequests().Respond("*", httpclienttest.Text("provider detail").WithStatus(status))
 			err := mail.To(mail.Addr("to@example.com")).Send(client.Context(), welcome{})
+			fake.AssertSentCount(1)
 			if status == 200 || status == 204 {
 				if err != nil {
 					t.Fatal(err)
@@ -290,6 +301,28 @@ func TestRequestTimeout(t *testing.T) {
 	err := mail.To(mail.Addr("to@example.com")).Send(client.Context(), welcome{})
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("timeout = %v", err)
+	}
+}
+
+func TestRedirectDoesNotForwardMail(t *testing.T) {
+	var forwarded atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/redirected" {
+			forwarded.Store(true)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		http.Redirect(w, r, "/redirected", http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+	client := newApp(t, mailer.New(func(c *mailer.Config) { c.APIBaseURL = server.URL }))
+	err := mail.To(mail.Addr("to@example.com")).Send(client.Context(), welcome{})
+	var rejected *mail.RejectedError
+	if !errors.As(err, &rejected) || rejected.Status != http.StatusTemporaryRedirect {
+		t.Fatalf("redirect = %v", err)
+	}
+	if forwarded.Load() {
+		t.Fatal("redirect received private mail content")
 	}
 }
 
