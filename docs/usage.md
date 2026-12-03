@@ -8,15 +8,17 @@ weight: 3
 Use a native `mail.Message` or implement `Build() mail.Message` on your own mailable. Sender defaults come from `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME`. Laravel renders views and validates addresses before sending.
 
 ```go
-err := mail.To(mail.Addr("john@example.com")).Send(ctx, mail.Message{
-    Subject: "Your order shipped",
-    HTML: "<p>Your order is on its way.</p>",
-    Text: "Your order is on its way.",
-    ReplyTo: []mail.Address{mail.Addr("support@example.com", "Support")},
-    Attachments: []mail.Attachment{
-        mail.AttachData(invoicePDF, "invoice.pdf").WithMime("application/pdf"),
-    },
-})
+func sendOrder(ctx context.Context, invoicePDF []byte) error {
+    return mail.To(mail.Addr("john@example.com")).Send(ctx, mail.Message{
+        Subject: "Your order shipped",
+        HTML: "<p>Your order is on its way.</p>",
+        Text: "Your order is on its way.",
+        ReplyTo: []mail.Address{mail.Addr("support@example.com", "Support")},
+        Attachments: []mail.Attachment{
+            mail.AttachData(invoicePDF, "invoice.pdf").WithMime("application/pdf"),
+        },
+    })
+}
 ```
 
 In a handler, pass `r`, the `*web.Request`, as the context. In a job, listener or command, pass its `ctx`. Use `mail.Use("mailcoach")` to select the named Laravel mailer explicitly. Display names are preserved. Cc and Bcc remain in their own fields and are not copied into To.
@@ -75,9 +77,11 @@ For inline images, use `mail.Message.Inline` with a content ID as the key and `c
 ## Queuing and failures
 
 ```go
-err := mail.To(mail.Addr("john@example.com")).
-    OnConnection("redis").OnQueue("transactional").
-    Queue(ctx, OrderShipped{})
+func queueOrder(ctx context.Context) error {
+    return mail.To(mail.Addr("john@example.com")).
+        OnConnection("redis").OnQueue("transactional").
+        Queue(ctx, OrderShipped{})
+}
 ```
 
 Laravel owns queue placement, encrypted serialization, retries and worker execution. Mailcoach options survive JSON serialization. Register this package in worker applications too. Application-defined mailables and jobs remain your own types. No package job needs replacing.

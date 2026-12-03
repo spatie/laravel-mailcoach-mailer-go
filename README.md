@@ -9,7 +9,9 @@
 You can also use Mailcoach to send transactional mails. This package contains a driver so you can send any Laravel Go mailable through Mailcoach.
 
 ```go
-err := mail.To(mail.Addr("john@example.com")).Send(ctx, OrderShipped{})
+func sendOrder(ctx context.Context) error {
+    return mail.To(mail.Addr("john@example.com")).Send(ctx, OrderShipped{})
+}
 ```
 
 On [mailcoach.app](https://mailcoach.app), you can see an archive of sent mails. If you activated the feature, you can also see the opens and clicks of all transactional mails. It's also possible to resend any transactional mail straight from the Mailcoach UI.
