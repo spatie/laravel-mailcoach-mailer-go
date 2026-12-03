@@ -17,6 +17,19 @@ On Mailcoach, you can see an archive of sent mails. If you activated the feature
 
 You can create email templates on Mailcoach and use those templates in your app. Marketeers can write mails without a developer needing to make code changes.
 
-Start with [installation and setup](installation-and-setup.md), then read [usage](usage.md).
+This is how you would use a Mailcoach template in a mailable:
 
-This is a port of [spatie/laravel-mailcoach-mailer](https://github.com/spatie/laravel-mailcoach-mailer). The PHP repository documents usage in its README and links to Mailcoach's transactional-mail guide rather than shipping Markdown docs. These pages follow those sections and the Rust port's flat documentation layout.
+```go
+type OrderShipped struct{}
+
+func (OrderShipped) Build() mail.Message {
+    return mail.Message{
+        Options: []mail.TransportOption{mailcoachmailer.Options{
+            MailName: "name-of-your-mailcoach-template",
+            Replacements: map[string]any{"placeholderName": "placeHolderValue"},
+        }},
+    }
+}
+```
+
+Start with [installation and setup](installation-and-setup.md), then read [usage](usage.md) for notifications and other mail options.

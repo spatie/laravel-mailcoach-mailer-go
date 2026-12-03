@@ -57,26 +57,24 @@ MAILCOACH_DOMAIN=your-domain.mailcoach.app
 MAILCOACH_API_TOKEN=your-transactional-api-token
 ```
 
-Adding the module alone does not activate it. Registration does not change the default mailer, so set `MAIL_MAILER` or use `mail.Use("mailcoach")` explicitly.
+Set `MAIL_MAILER` to `mailcoach`, or use `mail.Use("mailcoach")` for individual sends.
 
 ## Usage
 
 ```go
+type OrderShipped struct{}
+
 func (OrderShipped) Build() mail.Message {
     return mail.Message{
         Options: []mail.TransportOption{mailcoachmailer.Options{
-            MailName: "order-shipped",
-            Replacements: map[string]any{"order_number": 42},
+            MailName: "name-of-your-mailcoach-template",
+            Replacements: map[string]any{"placeholderName": "placeHolderValue"},
         }},
     }
 }
 ```
 
-Use a native `mail.Message` with HTML, text, views and attachments for regular mail. For saved templates, attach `Options` to your mailable or notification. `Mailer` selects Mailcoach's sending mailer and `Fake` asks Mailcoach to record a fake send. A fake send still makes an HTTP request.
-
-Each send makes one HTTP attempt and never follows redirects. Application-wide HTTP retries do not resend mail inside a single delivery attempt. Laravel's queued-mail retry policy still applies.
-
-Callbacks passed to `New(func(cfg *mailcoachmailer.Config) { ... })` override environment defaults. Configure `Name`, `Domain`, `Token`, `APIBaseURL` and `Timeout`, or supply a replacement `mail.Transport` in `cfg.Transport`.
+You can also use a Mailcoach template in a notification. Return a native `mail.Message` with the same options from its `Messages` method. See [usage](docs/usage.md#notifications) for an example.
 
 ### Custom API base URL
 
