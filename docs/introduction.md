@@ -22,7 +22,7 @@ This is how you would use a Mailcoach template in a mailable:
 ```go
 type OrderShipped struct{}
 
-func (OrderShipped) Build() mail.Message {
+func (OrderShipped) Build(ctx context.Context) mail.Message {
     return mail.Message{
         Options: []mail.TransportOption{mailcoachmailer.Options{
             MailName: "name-of-your-mailcoach-template",
@@ -31,5 +31,7 @@ func (OrderShipped) Build() mail.Message {
     }
 }
 ```
+
+Import `"context"` for the mailable's `Build` method.
 
 Start with [installation and setup](installation-and-setup.md), then read [usage](usage.md) for notifications and other mail options.

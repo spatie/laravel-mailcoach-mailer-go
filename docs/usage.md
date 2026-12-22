@@ -25,7 +25,7 @@ You can create email templates on Mailcoach and use those templates in your app.
 ```go
 type OrderShipped struct{}
 
-func (OrderShipped) Build() mail.Message {
+func (OrderShipped) Build(ctx context.Context) mail.Message {
     return mail.Message{
         Options: []mail.TransportOption{mailcoachmailer.Options{
             MailName: "name-of-your-mailcoach-template",
@@ -34,6 +34,8 @@ func (OrderShipped) Build() mail.Message {
     }
 }
 ```
+
+Import `"context"` for the mailable's `Build` method.
 
 The saved mail supplies the content and subject when those fields are empty. Use `Mailer` in the options to choose Mailcoach's sending mailer. This is separate from Laravel's named mailer. Set `Fake: true` to record a fake send in Mailcoach. A fake send still makes an HTTP request.
 
@@ -51,7 +53,7 @@ func (u *User) MailAddress() mail.Address {
     return mail.Addr(u.Email)
 }
 
-func (Welcome) Messages(user *User) (notification.Messages, error) {
+func (Welcome) Messages(ctx context.Context, user *User) (notification.Messages, error) {
     return notification.Messages{
         Mail: mail.Message{Options: []mail.TransportOption{
             mailcoachmailer.Options{

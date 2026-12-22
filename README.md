@@ -28,10 +28,10 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.4.0`.
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.5.0`.
 
 ```sh
-go get github.com/spatie/laravel-mailcoach-mailer-go@v0.1.2
+go get github.com/spatie/laravel-mailcoach-mailer-go@v0.1.3
 ```
 
 Install the package explicitly in `bootstrap/app.go`:
@@ -64,7 +64,7 @@ Set `MAIL_MAILER` to `mailcoach`, or use `mail.Use("mailcoach")` for individual 
 ```go
 type OrderShipped struct{}
 
-func (OrderShipped) Build() mail.Message {
+func (OrderShipped) Build(ctx context.Context) mail.Message {
     return mail.Message{
         Options: []mail.TransportOption{mailcoachmailer.Options{
             MailName: "name-of-your-mailcoach-template",
@@ -73,6 +73,8 @@ func (OrderShipped) Build() mail.Message {
     }
 }
 ```
+
+Import `"context"` for the mailable's `Build` method.
 
 You can also use a Mailcoach template in a notification. Return a native `mail.Message` with the same options from its `Messages` method. See [usage](docs/usage.md#notifications) for an example.
 

@@ -3,11 +3,17 @@ title: Installation and setup
 weight: 2
 ---
 
-Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.4.0`.
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.5.0`.
 
 ```sh
-go get github.com/spatie/laravel-mailcoach-mailer-go@v0.1.2
+go get github.com/spatie/laravel-mailcoach-mailer-go@v0.1.3
 ```
+
+## Upgrading to v0.1.3
+
+Laravel Go v0.5.0 adds a first `context.Context` argument to mailables' `Build` and notifications' `Messages`. Update your application types and pass `client.Context()` in tests that call those methods directly. Import `"context"` where you declare them. Mailcoach transport options are unchanged. Follow the framework's [v0.5 upgrade guide](https://github.com/laravel/go-framework/blob/v0.5.0/docs/upgrade.md#v0-5-0) for validation and behavior changes.
+
+## Register the package
 
 Install the package explicitly in `bootstrap/app.go`:
 

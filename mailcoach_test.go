@@ -51,7 +51,7 @@ func newApp(t testing.TB, pkg laravel.Package, with ...laraveltest.Option) *lara
 
 type welcome struct{}
 
-func (welcome) Build() mail.Message {
+func (welcome) Build(_ context.Context) mail.Message {
 	return mail.Message{Options: []mail.TransportOption{mailer.Options{
 		MailName: "welcome", Mailer: "transactional", Fake: true,
 		Replacements: map[string]any{"name": "Freek", "order": map[string]any{"id": 42, "items": []string{"Go", "PHP"}}, "nullable": nil},
@@ -147,7 +147,7 @@ func TestTemplateOptionsSurviveQueueSerializationAndNotifications(t *testing.T) 
 
 type welcomeNotification struct{}
 
-func (welcomeNotification) Messages(notification.Routes) (notification.Messages, error) {
+func (welcomeNotification) Messages(_ context.Context, _ notification.Routes) (notification.Messages, error) {
 	return notification.Messages{Mail: welcome{}}, nil
 }
 
@@ -273,7 +273,7 @@ func TestRealHTTPAndCancellation(t *testing.T) {
 	}))
 	defer server.Close()
 	client := newApp(t, mailer.New(func(c *mailer.Config) { c.APIBaseURL = server.URL + "/prefix/" }))
-	message := welcome{}.Build()
+	message := welcome{}.Build(client.Context())
 	message.Attachments = []mail.Attachment{mail.AttachURL(download.URL + "/attachment").As("download.txt").WithMime("text/plain")}
 	if err := mail.To(mail.Addr("real@example.com")).Send(client.Context(), message); err != nil {
 		t.Fatal(err)
